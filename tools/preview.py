@@ -75,8 +75,10 @@ def face(steps, goal=10000, time='1008', sec='45', batt=82, hr='64', date='31 DE
     img.paste(hiker.convert('1'), (x - hiker.width // 2, ridge_y(x) - hiker.height + 3),
               hiker.getchannel('A').convert('1'))
     # Time, seconds, heart rate, date
-    F['time'].draw(d, 7, 102, time[:2], 1)
-    F['time'].draw(d, 68, 102, time[2:], 1)
+    F['time'].draw(d, 6, 102, time[:2], 1)
+    d.rectangle((62, 112, 65, 116), fill=1)
+    d.rectangle((62, 125, 65, 129), fill=1)
+    F['time'].draw(d, 70, 102, time[2:], 1)
     F['seconds'].draw(d, 129, 102, sec, 1)
     d.polygon([(134, 139), (129, 133), (129, 130), (131, 128), (133, 128), (134, 130),
                (135, 128), (137, 128), (139, 130), (139, 133)], fill=1)

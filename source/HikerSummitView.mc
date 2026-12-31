@@ -12,7 +12,7 @@ import Toybox.WatchUi;
 //
 //   battery          | steps (round window)
 //   mountain scene, filling from the left up to the step goal
-//   HHMM             | seconds over heart rate
+//   HH:MM            | seconds over heart rate
 //              date
 //
 // The scene ends at GROUND_Y, so no reading is ever drawn across it.
@@ -278,12 +278,14 @@ class HikerSummitView extends WatchUi.WatchFace {
         dc.drawText(x, top, font, steps.format("%d"), CENTER);
     }
 
-    // Always four digits on the 24-hour clock, such as 0705.
+    // Always four digits on the 24-hour clock, such as 07:05.
     private function drawTime(dc as Graphics.Dc) as Void {
         var clock = System.getClockTime();
         dc.setColor(WHITE, CLEAR);
-        dc.drawText(7, TIME_Y, _timeFont, clock.hour.format("%02d"), LEFT);
-        dc.drawText(68, TIME_Y, _timeFont, clock.min.format("%02d"), LEFT);
+        dc.drawText(6, TIME_Y, _timeFont, clock.hour.format("%02d"), LEFT);
+        dc.fillRectangle(62, TIME_Y + 10, 4, 5);
+        dc.fillRectangle(62, TIME_Y + 23, 4, 5);
+        dc.drawText(70, TIME_Y, _timeFont, clock.min.format("%02d"), LEFT);
     }
 
     // Seconds over heart rate, beside the time.

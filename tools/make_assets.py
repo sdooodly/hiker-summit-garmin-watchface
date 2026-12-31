@@ -165,7 +165,7 @@ def make_icon(size=62):
 
 for font_name, spec in FONTS.items():
     make_font(font_name, *spec)
-make_segments('time', 25, 38, 5, 4, 1)
+make_segments('time', 24, 38, 5, 4, 1)
 make_segments('seconds', 12, 18, 3, 3, 0)
 make_hiker()
 make_icon()
