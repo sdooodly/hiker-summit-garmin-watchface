@@ -3,16 +3,15 @@
 It mirrors the coordinates in HikerSummitView.mc by hand, so it is a quick look
 at the layout, not a test of the watch code. Usage: python3 tools/preview.py out.png
 """
+import math
 import os
+import random
 import re
 import sys
 from PIL import Image, ImageDraw
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 RES = os.path.join(ROOT, 'resources')
-VIEW = open(os.path.join(ROOT, 'source', 'HikerSummitView.mc')).read()
-RIDGE = list(zip(*[[int(n) for n in re.search(r'_ridge%s as Array<Number> = \[(.*?)\]' % a, VIEW).group(1).split(',')]
-                   for a in 'XY']))
 MX, MY, MR = 144, 32, 29
 
 
@@ -42,15 +41,29 @@ class Font:
 F = {n: Font(n) for n in ('time', 'seconds', 'steps', 'steps_small', 'date', 'stat')}
 
 
-def ridge_y(x):
-    for (a, b), (c, e) in zip(RIDGE, RIDGE[1:]):
-        if x <= c:
-            return b + int((e - b) * (x - a) / (c - a))
+def ridge(rates):
+    """rates: 29 averages, oldest first, or None for the plain mountain."""
+    if not rates:
+        return [58 + ((18 - i) if i < 18 else (i - 18) * 3 // 2) * 28 // 18 for i in range(29)]
+    low, span = min(rates), max(30, max(rates) - min(rates))
+    return [86 - (r - low) * 28 // span for r in rates]
 
 
-def face(steps, goal=10000, time='1008', sec='45', batt=82, hr='64', date='31 DEC'):
+def day(seed, base, bumps):
+    rnd = random.Random(seed)
+    return [round(base + rnd.uniform(-3, 3) + sum(h * math.exp(-((i - c) / w) ** 2) for c, h, w in bumps))
+            for i in range(29)]
+
+
+def face(steps, goal=10000, time='1008', sec='45', batt=82, hr='64', date='31 DEC', rates=None, floors='7'):
     done = steps >= goal
-    trail = int(min(1, steps / goal) * 88)
+    R = ridge(rates)
+
+    def at(x):
+        i = min(x // 4, 28)
+        return R[28] if i == 28 else R[i] + int((R[i + 1] - R[i]) * (x - i * 4) / 4)
+
+    trail = int(min(1, steps / goal) * 112)
     img = Image.new('1', (176, 176), 0)
     d = ImageDraw.Draw(img)
     # Battery
@@ -60,28 +73,37 @@ def face(steps, goal=10000, time='1008', sec='45', batt=82, hr='64', date='31 DE
     if w:
         d.rectangle((29, 17, 28 + w, 21), fill=1)
     F['stat'].draw(d, 56, 13, f'{batt}%', 1)
-    # Scene
-    d.line(RIDGE, fill=1, width=2)
+    # Mountain
+    pts = [(i * 4, y) for i, y in enumerate(R)] + [(117, 93)]
+    d.line(pts, fill=1, width=2)
     snow = Image.new('1', (176, 176), 0)
-    ImageDraw.Draw(snow).polygon(RIDGE + [(176, 92), (0, 92)], fill=1)
-    fill = 176 if done else trail
-    d.bitmap((0, 0), snow.crop((0, 0, max(fill, 1), 93)) if fill else Image.new('1', (1, 1)), fill=1)
-    x = 66 if done else max(14, min(76, trail))
+    ImageDraw.Draw(snow).polygon(pts + [(0, 93)], fill=1)
+    fill = 118 if done else trail
+    if fill:
+        d.bitmap((0, 0), snow.crop((0, 0, fill, 94)), fill=1)
+    x = max(12, min(92, trail))
     if done:
-        d.rectangle((87, 29, 88, 45), fill=1)
-        d.polygon([(88, 29), (78, 33), (88, 38)], fill=1)
+        fx = max(12, min(96, R.index(min(R)) * 4))
+        fy = at(fx) - 17
+        d.rectangle((fx - 1, fy, fx, fy + 18), fill=1)
+        d.polygon([(fx, fy), (fx - 10, fy + 4), (fx, fy + 9)], fill=1)
+        x = fx - 21 if fx > 40 else fx + 17
     hiker = Image.open(os.path.join(RES, 'drawables', 'hiker.png'))
-    img.paste(hiker.convert('1'), (x - hiker.width // 2, ridge_y(x) - hiker.height + 3),
+    img.paste(hiker.convert('1'), (x - hiker.width // 2, at(x) - hiker.height + 3),
               hiker.getchannel('A').convert('1'))
-    # Time, seconds, heart rate, date
+    # Heart rate now
+    d.polygon([(128, 92), (123, 86), (123, 83), (125, 81), (127, 81), (128, 83),
+               (129, 81), (131, 81), (133, 83), (133, 86)], fill=1)
+    F['steps'].draw(d, 137, 77, hr, 1)
+    # Time, seconds, floors, date
     F['time'].draw(d, 6, 102, time[:2], 1)
     d.rectangle((62, 112, 65, 116), fill=1)
     d.rectangle((62, 125, 65, 129), fill=1)
     F['time'].draw(d, 70, 102, time[2:], 1)
     F['seconds'].draw(d, 129, 102, sec, 1)
-    d.polygon([(134, 139), (129, 133), (129, 130), (131, 128), (133, 128), (134, 130),
-               (135, 128), (137, 128), (139, 130), (139, 133)], fill=1)
-    F['stat'].draw(d, 143, 126, hr, 1)
+    for box in ((129, 136, 140, 138), (133, 132, 140, 135), (137, 128, 140, 131)):
+        d.rectangle(box, fill=1)
+    F['stat'].draw(d, 145, 126, floors, 1)
     F['date'].draw(d, 88, 147, date, 1, True)
     # Bezel of the round window, then the moon
     d.ellipse((MX - 31, MY - 31, MX + 31, MY + 31), fill=0)
@@ -107,9 +129,14 @@ def face(steps, goal=10000, time='1008', sec='45', batt=82, hr='64', date='31 DE
 
 
 if __name__ == '__main__':
-    shots = [face(0, time='0630', sec='00', batt=100, hr='--', date='01 JAN'), face(2100), face(7400, time='0212'),
-             face(9900, time='2359', batt=5, hr='182'), face(10000, time='1111', sec='11'),
-             face(23456, time='2000', batt=100, hr='101', date='30 MAR')]
+    calm = day(1, 62, [(8, 14, 3), (20, 22, 3)])
+    walk = day(2, 66, [(6, 30, 2.5), (17, 58, 3.5), (25, 18, 2)])
+    run = day(4, 70, [(5, 20, 2), (22, 90, 3)])
+    shots = [face(0, time='0630', sec='00', batt=100, hr='--', date='01 JAN', floors='0'),
+             face(2100, rates=calm), face(7400, time='0212', rates=walk, hr='78', floors='12'),
+             face(9900, time='2359', batt=5, hr='182', rates=run, floors='104'),
+             face(10000, time='1111', sec='11', rates=walk, floors='15'),
+             face(23456, time='2000', batt=100, hr='101', date='30 MAR', rates=run, floors='31')]
     sheet = Image.new('RGB', (3 * 186 + 10, 2 * 186 + 10), (42, 45, 42))
     for i, shot in enumerate(shots):
         sheet.paste(shot, (10 + i % 3 * 186, 10 + i // 3 * 186))

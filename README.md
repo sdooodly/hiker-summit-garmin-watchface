@@ -8,9 +8,12 @@ walk, and reaches the flag when you hit the daily step goal.
 *Drawn by `tools/preview.py`, not captured from Garmin's simulator.*
 
 - **Round window:** steps today. The footprints become a flag at the goal.
-- **Mountain:** fills from the left as you get closer to the goal.
+- **Mountain:** the outline is your heart rate over the last 4 hours, oldest on the
+  left, with your heart rate now at its right end.
+- **Climb:** the mountain fills, and the hiker moves right, as you get closer to your
+  step goal. At the goal a flag goes up on the highest point.
 - **Time:** four digits on the 24-hour clock, with seconds beside it.
-- **Also shown:** live heart rate, battery and date.
+- **Also shown:** floors climbed, battery and date.
 - **Goal:** follows your Garmin step goal, including the automatic one. To use a
   different number, open the face's settings in the Connect IQ app and choose your own.
 

@@ -16,7 +16,7 @@ DIGITS = '0123456789'
 LETTERS = 'ABCDEFGJLMNOPRSTUVY'  # enough for the month names
 # name: characters, cap height in px, horizontal stretch, letter gap in px
 FONTS = {
-    'steps': (DIGITS, 17, 1.0, 1),
+    'steps': (DIGITS + '-', 17, 1.0, 1),
     'steps_small': (DIGITS, 14, 1.0, 1),
     'date': (DIGITS + LETTERS + ' ', 16, 1.0, 1),
     'stat': (DIGITS + '%-', 13, 1.0, 1),
