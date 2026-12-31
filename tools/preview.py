@@ -55,7 +55,7 @@ def day(seed, base, bumps):
             for i in range(29)]
 
 
-def face(steps, goal=10000, time='1008', sec='45', batt=82, hr='64', date='31 DEC', rates=None, floors='7'):
+def face(steps, goal=10000, time='1008', sec='45', batt=82, hr='64', date='31 DEC', rates=None, body='72'):
     done = steps >= goal
     R = ridge(rates)
 
@@ -95,15 +95,17 @@ def face(steps, goal=10000, time='1008', sec='45', batt=82, hr='64', date='31 DE
     d.polygon([(128, 92), (123, 86), (123, 83), (125, 81), (127, 81), (128, 83),
                (129, 81), (131, 81), (133, 83), (133, 86)], fill=1)
     F['steps'].draw(d, 137, 77, hr, 1)
-    # Time, seconds, floors, date
+    # Time, seconds, Body Battery, date
     F['time'].draw(d, 6, 102, time[:2], 1)
     d.rectangle((62, 112, 65, 116), fill=1)
     d.rectangle((62, 125, 65, 129), fill=1)
     F['time'].draw(d, 70, 102, time[2:], 1)
     F['seconds'].draw(d, 129, 102, sec, 1)
-    for box in ((129, 136, 140, 138), (133, 132, 140, 135), (137, 128, 140, 131)):
-        d.rectangle(box, fill=1)
-    F['stat'].draw(d, 145, 126, floors, 1)
+    F['seconds'].draw(d, 129, 123, body, 1)
+    if len(body) < 3:
+        d.ellipse((163, 124, 167, 128), fill=1)
+        for box in ((162, 130, 168, 134), (163, 135, 164, 139), (166, 135, 167, 139)):
+            d.rectangle(box, fill=1)
     F['date'].draw(d, 88, 147, date, 1, True)
     # Bezel of the round window, then the moon
     d.ellipse((MX - 31, MY - 31, MX + 31, MY + 31), fill=0)
@@ -132,11 +134,11 @@ if __name__ == '__main__':
     calm = day(1, 62, [(8, 14, 3), (20, 22, 3)])
     walk = day(2, 66, [(6, 30, 2.5), (17, 58, 3.5), (25, 18, 2)])
     run = day(4, 70, [(5, 20, 2), (22, 90, 3)])
-    shots = [face(0, time='0630', sec='00', batt=100, hr='--', date='01 JAN', floors='0'),
-             face(2100, rates=calm), face(7400, time='0212', rates=walk, hr='78', floors='12'),
-             face(9900, time='2359', batt=5, hr='182', rates=run, floors='104'),
-             face(10000, time='1111', sec='11', rates=walk, floors='15'),
-             face(23456, time='2000', batt=100, hr='101', date='30 MAR', rates=run, floors='31')]
+    shots = [face(0, time='0630', sec='00', batt=100, hr='--', date='01 JAN', body='100'),
+             face(2100, rates=calm), face(7400, time='0212', rates=walk, hr='78', body='31'),
+             face(9900, time='2359', batt=5, hr='182', rates=run, body='05'),
+             face(10000, time='1111', sec='11', rates=walk, body='48'),
+             face(23456, time='2000', batt=100, hr='101', date='30 MAR', rates=run, body='--')]
     sheet = Image.new('RGB', (3 * 186 + 10, 2 * 186 + 10), (42, 45, 42))
     for i, shot in enumerate(shots):
         sheet.paste(shot, (10 + i % 3 * 186, 10 + i // 3 * 186))

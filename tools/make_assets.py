@@ -87,7 +87,7 @@ def write_font(name, glyphs, cap, gap):
 # Which segments each digit lights (1 is drawn separately): top, upper left, upper right, middle,
 # lower left, lower right, bottom.
 SEGMENTS = {'0': 'abcefg', '1': '', '2': 'acdeg', '3': 'acdfg', '4': 'bcdf',
-            '5': 'abdfg', '6': 'abdefg', '7': 'acf', '8': 'abcdefg', '9': 'abcdfg'}
+            '5': 'abdfg', '6': 'abdefg', '7': 'acf', '8': 'abcdefg', '9': 'abcdfg', '-': 'd'}
 
 
 def make_segments(name, w, h, t, gap, split):
@@ -105,7 +105,7 @@ def make_segments(name, w, h, t, gap, split):
     shapes = {'a': bar(x0, y0, x1), 'd': bar(x0, m, x1), 'g': bar(x0, y1, x1),
               'b': post(x0, y0, m), 'c': post(x1, y0, m), 'e': post(x0, m, y1), 'f': post(x1, m, y1)}
     glyphs = []
-    for ch in DIGITS:
+    for ch in DIGITS + '-':
         big = Image.new('L', (w * SS, h * SS), 0)
         d = ImageDraw.Draw(big)
         parts = [shapes[seg] for seg in SEGMENTS[ch]]
@@ -175,6 +175,6 @@ def make_icon(size=62):
 for font_name, spec in FONTS.items():
     make_font(font_name, *spec)
 make_segments('time', 24, 38, 5, 4, 1)
-make_segments('seconds', 12, 18, 3, 3, 0)
+make_segments('seconds', 12, 17, 3, 3, 0)
 make_hiker()
 make_icon()

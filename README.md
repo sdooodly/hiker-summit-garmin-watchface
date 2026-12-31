@@ -13,11 +13,12 @@ walk, and reaches the flag when you hit the daily step goal.
 - **Climb:** the mountain fills, and the hiker moves right, as you get closer to your
   step goal. At the goal a flag goes up on the highest point.
 - **Time:** four digits on the 24-hour clock, with seconds beside it.
-- **Also shown:** floors climbed, battery and date.
+- **Also shown:** Body Battery (under the seconds), battery and date.
 - **Goal:** follows your Garmin step goal, including the automatic one. To use a
   different number, open the face's settings in the Connect IQ app and choose your own.
 
-Month names are in English only. The app asks for no permissions.
+Month names are in English only. The app asks for one permission,
+SensorHistory, to read Body Battery.
 
 ## Status
 

@@ -3,6 +3,7 @@ import Toybox.ActivityMonitor;
 import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.SensorHistory;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
@@ -12,7 +13,7 @@ import Toybox.WatchUi;
 //
 //   battery                      | steps (round window)
 //   mountain: last 4 hours of heart rate | heart rate now
-//   HH:MM                        | seconds over floors climbed
+//   HH:MM                        | seconds over Body Battery
 //                  date
 //
 // The mountain's outline is heart rate. Its fill, and the hiker, show steps: they
@@ -52,7 +53,8 @@ class HikerSummitView extends WatchUi.WatchFace {
     private const LIVE_H = 45;
 
     private var _ridge as Array<Number> = new Array<Number>[POINTS];
-    private var _ridgeMinute = -1;
+    private var _bodyBattery as String = "--";
+    private var _historyMinute = -1;
     private var _months as Array<String> = [
         "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
         "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
@@ -109,11 +111,12 @@ class HikerSummitView extends WatchUi.WatchFace {
         dc.setColor(WHITE, BLACK);
         dc.clear();
 
-        // The outline changes slowly, so work it out once a minute.
+        // History changes slowly, so read it once a minute.
         var minute = System.getClockTime().min;
-        if (minute != _ridgeMinute) {
-            _ridgeMinute = minute;
+        if (minute != _historyMinute) {
+            _historyMinute = minute;
             updateRidge();
+            updateBodyBattery();
         }
 
         drawBattery(dc);
@@ -121,7 +124,7 @@ class HikerSummitView extends WatchUi.WatchFace {
         drawSteps(dc, steps, reached);
         drawTime(dc);
         drawLive(dc);
-        drawFloors(dc);
+        drawBodyBattery(dc);
         drawDate(dc);
     }
 
@@ -197,6 +200,19 @@ class HikerSummitView extends WatchUi.WatchFace {
             return sample.heartRate.format("%d");
         }
         return "--";
+    }
+
+    private function updateBodyBattery() as Void {
+        _bodyBattery = "--";
+        if ((Toybox has :SensorHistory) && (SensorHistory has :getBodyBatteryHistory)) {
+            var sample = SensorHistory.getBodyBatteryHistory({
+                :period => 1,
+                :order => SensorHistory.ORDER_NEWEST_FIRST
+            }).next();
+            if (sample != null && sample.data != null) {
+                _bodyBattery = sample.data.toNumber().format("%02d");
+            }
+        }
     }
 
     // Turns the last four hours of heart rate into the mountain's outline.
@@ -390,15 +406,17 @@ class HikerSummitView extends WatchUi.WatchFace {
         }
     }
 
-    private function drawFloors(dc as Graphics.Dc) as Void {
-        var info = ActivityMonitor.getInfo();
-        var floors = info has :floorsClimbed ? info.floorsClimbed : null;
+    // Body Battery under the seconds, in the same numerals. The figure tells them apart.
+    private function drawBodyBattery(dc as Graphics.Dc) as Void {
         dc.setColor(WHITE, CLEAR);
-        // Stairs
-        dc.fillRectangle(129, 136, 12, 3);
-        dc.fillRectangle(133, 132, 8, 4);
-        dc.fillRectangle(137, 128, 4, 4);
-        dc.drawText(145, 126, _statFont, floors == null ? "--" : floors.format("%d"), LEFT);
+        dc.drawText(129, TIME_Y + 21, _secondsFont, _bodyBattery, LEFT);
+        // At 100 there is no room for the figure, and no need: seconds stop at 59.
+        if (_bodyBattery.length() < 3) {
+            dc.fillCircle(165, TIME_Y + 24, 2);
+            dc.fillRectangle(162, TIME_Y + 28, 7, 5);
+            dc.fillRectangle(163, TIME_Y + 33, 2, 5);
+            dc.fillRectangle(166, TIME_Y + 33, 2, 5);
+        }
     }
 
     private function drawDate(dc as Graphics.Dc) as Void {
