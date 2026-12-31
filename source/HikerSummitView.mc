@@ -29,7 +29,6 @@ class HikerSummitView extends WatchUi.WatchFace {
 
     private var _ridgeX as Array<Number> = [0, 14, 28, 44, 58, 72, 90, 104, 122, 148, 176];
     private var _ridgeY as Array<Number> = [114, 105, 93, 89, 74, 71, 48, 68, 78, 94, 104];
-    private var _days as Array<String> = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
     private var _months as Array<String> = [
         "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
         "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
@@ -211,8 +210,7 @@ class HikerSummitView extends WatchUi.WatchFace {
     private function drawDate(dc as Graphics.Dc) as Void {
         var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
         dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(27, 11, _dateFont, _days[(now.day_of_week as Number) - 1], LEFT);
-        dc.drawText(13, 30, _dateFont,
+        dc.drawText(27, 10, _dateFont,
             now.day.format("%d") + " " + _months[(now.month as Number) - 1], LEFT);
     }
 
@@ -222,8 +220,8 @@ class HikerSummitView extends WatchUi.WatchFace {
             // Stand just below the flag.
             x = 72;
             dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(PEAK_X - 1, 28, 2, PEAK_Y - 26);
-            dc.fillPolygon([[PEAK_X, 28], [PEAK_X - 12, 33], [PEAK_X, 39]]);
+            dc.fillRectangle(PEAK_X - 1, 32, 2, PEAK_Y - 30);
+            dc.fillPolygon([[PEAK_X, 32], [PEAK_X - 10, 36], [PEAK_X, 41]]);
         } else if (x < 14) {
             x = 14;
         } else if (x > 80) {
@@ -253,28 +251,25 @@ class HikerSummitView extends WatchUi.WatchFace {
         dc.fillCircle(x, y, _moonR);
 
         dc.setColor(BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(x + 13, y + 20, 2);
-        dc.fillCircle(x - 12, y + 21, 2);
-
         if (reached) {
-            dc.fillRectangle(x - 5, y - 26, 2, 16);
-            dc.fillPolygon([[x - 4, y - 26], [x + 9, y - 21], [x - 4, y - 16]]);
+            dc.fillRectangle(x - 5, y - 23, 2, 16);
+            dc.fillPolygon([[x - 4, y - 23], [x + 9, y - 18], [x - 4, y - 13]]);
         } else {
             // Footprints
-            dc.fillEllipse(x - 4, y - 19, 2, 4);
-            dc.fillRectangle(x - 6, y - 13, 5, 3);
-            dc.fillEllipse(x + 4, y - 22, 2, 4);
-            dc.fillRectangle(x + 2, y - 16, 5, 3);
+            dc.fillEllipse(x - 4, y - 16, 2, 4);
+            dc.fillRectangle(x - 6, y - 10, 5, 3);
+            dc.fillEllipse(x + 4, y - 19, 2, 4);
+            dc.fillRectangle(x + 2, y - 13, 5, 3);
         }
 
         var font = _stepsFont;
-        var top = y - 6;
+        var top = y - 2;
         if (steps > 99999) {
             font = _statFont;
-            top = y - 4;
+            top = y;
         } else if (steps > 9999) {
             font = _stepsSmallFont;
-            top = y - 4;
+            top = y - 1;
         }
         dc.drawText(x, top, font, steps.format("%d"), CENTER);
     }

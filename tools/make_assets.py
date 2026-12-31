@@ -12,13 +12,13 @@ TTF = sys.argv[1]
 SS = 8  # supersampling
 
 DIGITS = '0123456789'
-LETTERS = 'ABCDEFGHIJKLMNOPRSTUVWY'
+LETTERS = 'ABCDEFGJLMNOPRSTUVY'  # enough for the month names
 # name: characters, cap height in px, horizontal stretch, letter gap in px
 FONTS = {
     'time': (DIGITS + ':', 38, 1.34, 2),
     'steps': (DIGITS, 17, 1.0, 1),
     'steps_small': (DIGITS, 14, 1.0, 1),
-    'date': (DIGITS + LETTERS + ' ', 15, 1.0, 1),
+    'date': (DIGITS + LETTERS + ' ', 16, 1.0, 1),
     'stat': (DIGITS + '%-', 13, 1.0, 1),
 }
 

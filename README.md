@@ -13,7 +13,7 @@ walk, and reaches the flag when you hit the daily step goal.
 - **Goal:** follows your Garmin step goal, including the automatic one. To use a
   different number, open the face's settings in the Connect IQ app and choose your own.
 
-Day and month names are in English only. The app asks for no permissions.
+Month names are in English only. The app asks for no permissions.
 
 ## Status
 
