@@ -17,10 +17,10 @@ Day and month names are in English only. The app asks for no permissions.
 
 ## Status
 
-Not yet compiled or run. The source passes a syntax check only. Still to do:
+Builds with SDK 9.3.1 and runs in the simulator. Still to do:
 
-- [ ] Build with the Connect IQ SDK
-- [ ] Check the layout and memory use in the simulator
+- [x] Build with the Connect IQ SDK
+- [ ] Check every state in the simulator, from no steps to past the goal
 - [ ] Try it on a real Instinct 2X
 - [ ] Submit to the Connect IQ Store
 

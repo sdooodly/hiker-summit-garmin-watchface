@@ -11,8 +11,8 @@ from PIL import Image, ImageDraw
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 RES = os.path.join(ROOT, 'resources')
 VIEW = open(os.path.join(ROOT, 'source', 'HikerSummitView.mc')).read()
-RIDGE = [tuple(map(int, p)) for p in
-         re.findall(r'\[(\d+), (\d+)\]', VIEW.split('_ridge as Array = [')[1].split('];')[0])]
+RIDGE = list(zip(*[[int(n) for n in re.search(r'_ridge%s as Array<Number> = \[(.*?)\]' % a, VIEW).group(1).split(',')]
+                   for a in 'XY']))
 MX, MY, MR = 144, 32, 29
 
 
@@ -63,7 +63,7 @@ def ridge_y(x):
 
 def face(steps, goal=10000, time='10:08', batt=82, hr='64', day='THU', date='31 DEC'):
     done = steps >= goal
-    trail = int(8 + min(1, steps / goal) * 95)
+    trail = int(min(1, steps / goal) * 90)
     fill = 176 if done else trail
     img = Image.new('1', (176, 176), 0)
     d = ImageDraw.Draw(img)
@@ -74,17 +74,17 @@ def face(steps, goal=10000, time='10:08', batt=82, hr='64', day='THU', date='31 
     s.polygon(RIDGE + [(176, 176), (0, 176)], fill=1)
     readings(s, 0, time, batt, hr)
     img.paste(snow.crop((0, 0, fill, 176)), (0, 0))
-    F['date'].draw(d, 27, 13, day, 1)
-    F['date'].draw(d, 13, 35, date, 1)
-    x = 84 if done else max(14, min(92, trail))
+    F['date'].draw(d, 27, 11, day, 1)
+    F['date'].draw(d, 13, 30, date, 1)
+    x = 72 if done else max(14, min(80, trail))
     if done:
-        d.rectangle((102, 26, 103, 46), fill=1)
-        d.polygon([(103, 26), (91, 31), (103, 37)], fill=1)
+        d.rectangle((89, 28, 90, 49), fill=1)
+        d.polygon([(90, 28), (78, 33), (90, 39)], fill=1)
     hiker = Image.open(os.path.join(RES, 'drawables', 'hiker.png'))
     img.paste(hiker.convert('1'), (x - hiker.width // 2, ridge_y(x) - hiker.height + 3),
               hiker.getchannel('A').convert('1'))
     # Bezel of the round window, then the moon
-    d.ellipse((MX - 33, MY - 33, MX + 33, MY + 33), fill=0)
+    d.ellipse((MX - 31, MY - 31, MX + 31, MY + 31), fill=0)
     d.ellipse((MX - MR, MY - MR, MX + MR, MY + MR), fill=1)
     d.ellipse((155, 50, 159, 54), fill=0)
     d.ellipse((130, 51, 134, 55), fill=0)
@@ -102,6 +102,7 @@ def face(steps, goal=10000, time='10:08', batt=82, hr='64', day='THU', date='31 
     mask = Image.new('1', (176, 176), 0)
     m = ImageDraw.Draw(mask)
     m.polygon([(36, 0), (140, 0), (175, 36), (175, 140), (140, 175), (36, 175), (0, 140), (0, 36)], fill=1)
+    m.ellipse((MX - 44, MY - 44, MX + 44, MY + 44), fill=0)  # frame, as measured in the simulator
     m.ellipse((MX - 31, MY - 31, MX + 31, MY + 31), fill=1)
     out.paste(img.convert('RGB'), (0, 0), mask)
     return out

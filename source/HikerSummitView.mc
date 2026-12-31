@@ -22,17 +22,15 @@ class HikerSummitView extends WatchUi.WatchFace {
     private const CENTER = Graphics.TEXT_JUSTIFY_CENTER;
     private const LEFT = Graphics.TEXT_JUSTIFY_LEFT;
 
-    // The hiker walks from TRAIL_START to PEAK_X.
-    private const TRAIL_START = 8;
-    private const PEAK_X = 103;
-    private const PEAK_Y = 45;
+    // The hiker walks from the left edge to the peak. The frame around the round
+    // window reaches about 44 px from its center, so the peak sits clear of it.
+    private const PEAK_X = 90;
+    private const PEAK_Y = 48;
 
-    private var _ridge as Array = [
-        [0, 114], [18, 105], [34, 92], [50, 88], [68, 69], [84, 65],
-        [103, 45], [116, 66], [132, 74], [150, 92], [176, 102]
-    ];
-    private var _days as Array = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-    private var _months as Array = [
+    private var _ridgeX as Array<Number> = [0, 14, 28, 44, 58, 72, 90, 104, 122, 148, 176];
+    private var _ridgeY as Array<Number> = [114, 105, 93, 89, 74, 71, 48, 68, 78, 94, 104];
+    private var _days as Array<String> = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+    private var _months as Array<String> = [
         "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
         "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
     ];
@@ -76,7 +74,7 @@ class HikerSummitView extends WatchUi.WatchFace {
         var goal = getGoal();
         var reached = steps >= goal;
         var progress = reached ? 1.0 : steps.toFloat() / goal;
-        var trailX = (TRAIL_START + progress * (PEAK_X - TRAIL_START)).toNumber();
+        var trailX = (progress * PEAK_X).toNumber();
         var fillX = reached ? dc.getWidth() : trailX;
 
         var time = getTimeText();
@@ -95,9 +93,11 @@ class HikerSummitView extends WatchUi.WatchFace {
         }
 
         // Already climbed: solid mountain with the readings flipped.
-        dc.setClip(0, 0, fillX, dc.getHeight());
-        drawMountain(dc);
-        drawReadings(dc, BLACK, time, battery, heartRate);
+        if (fillX > 0) {
+            dc.setClip(0, 0, fillX, dc.getHeight());
+            drawMountain(dc);
+            drawReadings(dc, BLACK, time, battery, heartRate);
+        }
         dc.clearClip();
 
         drawDate(dc);
@@ -169,15 +169,17 @@ class HikerSummitView extends WatchUi.WatchFace {
     private function drawRidgeLine(dc as Graphics.Dc) as Void {
         dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
-        for (var i = 1; i < _ridge.size(); i++) {
-            dc.drawLine(_ridge[i - 1][0], _ridge[i - 1][1], _ridge[i][0], _ridge[i][1]);
+        for (var i = 1; i < _ridgeX.size(); i++) {
+            dc.drawLine(_ridgeX[i - 1], _ridgeY[i - 1], _ridgeX[i], _ridgeY[i]);
         }
         dc.setPenWidth(1);
     }
 
     private function drawMountain(dc as Graphics.Dc) as Void {
         var points = [];
-        points.addAll(_ridge);
+        for (var i = 0; i < _ridgeX.size(); i++) {
+            points.add([_ridgeX[i], _ridgeY[i]]);
+        }
         points.add([176, 176]);
         points.add([0, 176]);
         dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
@@ -209,8 +211,8 @@ class HikerSummitView extends WatchUi.WatchFace {
     private function drawDate(dc as Graphics.Dc) as Void {
         var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
         dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(27, 13, _dateFont, _days[(now.day_of_week as Number) - 1], LEFT);
-        dc.drawText(13, 35, _dateFont,
+        dc.drawText(27, 11, _dateFont, _days[(now.day_of_week as Number) - 1], LEFT);
+        dc.drawText(13, 30, _dateFont,
             now.day.format("%d") + " " + _months[(now.month as Number) - 1], LEFT);
     }
 
@@ -218,30 +220,29 @@ class HikerSummitView extends WatchUi.WatchFace {
         var x = trailX;
         if (reached) {
             // Stand just below the flag.
-            x = 84;
+            x = 72;
             dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(PEAK_X - 1, 26, 2, PEAK_Y - 24);
-            dc.fillPolygon([[PEAK_X, 26], [91, 31], [PEAK_X, 37]]);
+            dc.fillRectangle(PEAK_X - 1, 28, 2, PEAK_Y - 26);
+            dc.fillPolygon([[PEAK_X, 28], [PEAK_X - 12, 33], [PEAK_X, 39]]);
         } else if (x < 14) {
             x = 14;
-        } else if (x > 92) {
-            // Keep clear of the round window.
-            x = 92;
+        } else if (x > 80) {
+            // Stop short of the peak until the goal is reached.
+            x = 80;
         }
         dc.drawBitmap(x - _hiker.getWidth() / 2, ridgeY(x) - _hiker.getHeight() + 3, _hiker);
     }
 
     // Height of the ridge at x.
     private function ridgeY(x as Number) as Number {
-        for (var i = 1; i < _ridge.size(); i++) {
-            var x1 = _ridge[i][0];
-            if (x <= x1) {
-                var x0 = _ridge[i - 1][0];
-                var y0 = _ridge[i - 1][1];
-                return y0 + (_ridge[i][1] - y0) * (x - x0) / (x1 - x0);
+        for (var i = 1; i < _ridgeX.size(); i++) {
+            if (x <= _ridgeX[i]) {
+                var x0 = _ridgeX[i - 1];
+                var y0 = _ridgeY[i - 1];
+                return y0 + (_ridgeY[i] - y0) * (x - x0) / (_ridgeX[i] - x0);
             }
         }
-        return _ridge[_ridge.size() - 1][1];
+        return _ridgeY[_ridgeY.size() - 1];
     }
 
     private function drawMoon(dc as Graphics.Dc, steps as Number, reached as Boolean) as Void {
