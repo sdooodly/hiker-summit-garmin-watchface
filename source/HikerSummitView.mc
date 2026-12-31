@@ -9,8 +9,13 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 
 // Laid out for the 176 x 176, 1-bit screen of the Instinct 2X.
-// The mountain fills from the left as steps approach the goal, and anything
-// drawn on it flips from white on black to black on white.
+//
+//   battery          | steps (round window)
+//   mountain scene, filling from the left up to the step goal
+//   HHMM             | seconds over heart rate
+//              date
+//
+// The scene ends at GROUND_Y, so no reading is ever drawn across it.
 class HikerSummitView extends WatchUi.WatchFace {
 
     // Used only if the watch reports no step goal.
@@ -19,22 +24,34 @@ class HikerSummitView extends WatchUi.WatchFace {
     private const GOAL_CUSTOM = 1;
     private const WHITE = Graphics.COLOR_WHITE;
     private const BLACK = Graphics.COLOR_BLACK;
+    private const CLEAR = Graphics.COLOR_TRANSPARENT;
     private const CENTER = Graphics.TEXT_JUSTIFY_CENTER;
     private const LEFT = Graphics.TEXT_JUSTIFY_LEFT;
 
     // The hiker walks from the left edge to the peak. The frame around the round
     // window reaches about 44 px from its center, so the peak sits clear of it.
-    private const PEAK_X = 90;
-    private const PEAK_Y = 48;
+    private const PEAK_X = 88;
+    private const PEAK_Y = 44;
+    private const GROUND_Y = 93;
 
-    private var _ridgeX as Array<Number> = [0, 14, 28, 44, 58, 72, 90, 104, 122, 148, 176];
-    private var _ridgeY as Array<Number> = [114, 105, 93, 89, 74, 71, 48, 68, 78, 94, 104];
+    private const TIME_Y = 102;
+    private const DATE_Y = 147;
+
+    // Seconds and heart rate: the only part redrawn every second.
+    private const SIDE_X = 128;
+    private const SIDE_Y = 101;
+    private const SIDE_W = 48;
+    private const SIDE_H = 40;
+
+    private var _ridgeX as Array<Number> = [0, 16, 30, 46, 58, 72, 88, 102, 120, 148, 176];
+    private var _ridgeY as Array<Number> = [88, 82, 73, 69, 59, 56, 44, 58, 70, 82, 88];
     private var _months as Array<String> = [
         "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
         "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
     ];
 
     private var _timeFont;
+    private var _secondsFont;
     private var _stepsFont;
     private var _stepsSmallFont;
     private var _dateFont;
@@ -42,16 +59,22 @@ class HikerSummitView extends WatchUi.WatchFace {
     private var _hiker;
 
     // Center and radius of the round window; replaced by the watch's own values.
-    private var _moonX = 144;
-    private var _moonY = 32;
-    private var _moonR = 29;
+    private var _windowX = 144;
+    private var _windowY = 32;
+    private var _windowR = 29;
+
+    private var _asleep = false;
+    // Whether the watch lets this face redraw the seconds while it is asleep.
+    private var _secondsAsleep = false;
 
     function initialize() {
         WatchFace.initialize();
+        _secondsAsleep = WatchUi.WatchFace has :onPartialUpdate;
     }
 
     function onLayout(dc as Graphics.Dc) as Void {
         _timeFont = WatchUi.loadResource(Rez.Fonts.TimeFont);
+        _secondsFont = WatchUi.loadResource(Rez.Fonts.SecondsFont);
         _stepsFont = WatchUi.loadResource(Rez.Fonts.StepsFont);
         _stepsSmallFont = WatchUi.loadResource(Rez.Fonts.StepsSmallFont);
         _dateFont = WatchUi.loadResource(Rez.Fonts.DateFont);
@@ -61,47 +84,57 @@ class HikerSummitView extends WatchUi.WatchFace {
         if (WatchUi has :getSubscreen) {
             var box = WatchUi.getSubscreen();
             if (box != null) {
-                _moonX = box.x + box.width / 2;
-                _moonY = box.y + box.height / 2;
-                _moonR = box.width / 2 - 1;
+                _windowX = box.x + box.width / 2;
+                _windowY = box.y + box.height / 2;
+                _windowR = box.width / 2 - 1;
             }
         }
     }
 
+    // Every second while awake, every minute while asleep.
     function onUpdate(dc as Graphics.Dc) as Void {
         var steps = getSteps();
         var goal = getGoal();
         var reached = steps >= goal;
-        var progress = reached ? 1.0 : steps.toFloat() / goal;
-        var trailX = (progress * PEAK_X).toNumber();
-        var fillX = reached ? dc.getWidth() : trailX;
-
-        var time = getTimeText();
-        var battery = System.getSystemStats().battery.toNumber();
-        var heartRate = getHeartRateText();
 
         dc.clearClip();
         dc.setColor(WHITE, BLACK);
         dc.clear();
 
-        // Still to climb: outline on black.
-        if (fillX < dc.getWidth()) {
-            dc.setClip(fillX, 0, dc.getWidth() - fillX, dc.getHeight());
-            drawRidgeLine(dc);
-            drawReadings(dc, WHITE, time, battery, heartRate);
-        }
-
-        // Already climbed: solid mountain with the readings flipped.
-        if (fillX > 0) {
-            dc.setClip(0, 0, fillX, dc.getHeight());
-            drawMountain(dc);
-            drawReadings(dc, BLACK, time, battery, heartRate);
-        }
-        dc.clearClip();
-
+        drawBattery(dc);
+        drawScene(dc, reached ? 1.0 : steps.toFloat() / goal, reached);
+        drawSteps(dc, steps, reached);
+        drawTime(dc);
+        drawSide(dc);
         drawDate(dc);
-        drawHiker(dc, trailX, reached);
-        drawMoon(dc, steps, reached);
+    }
+
+    // Every second while asleep, within a strict power limit.
+    function onPartialUpdate(dc as Graphics.Dc) as Void {
+        if (!_secondsAsleep) {
+            return;
+        }
+        dc.setClip(SIDE_X, SIDE_Y, SIDE_W, SIDE_H);
+        dc.setColor(BLACK, BLACK);
+        dc.fillRectangle(SIDE_X, SIDE_Y, SIDE_W, SIDE_H);
+        drawSide(dc);
+        dc.clearClip();
+    }
+
+    function onEnterSleep() as Void {
+        _asleep = true;
+        WatchUi.requestUpdate();
+    }
+
+    function onExitSleep() as Void {
+        _asleep = false;
+        WatchUi.requestUpdate();
+    }
+
+    // The watch has stopped our once-a-second updates: hide seconds while asleep.
+    function stopSecondsAsleep() as Void {
+        _secondsAsleep = false;
+        WatchUi.requestUpdate();
     }
 
     // ---- Data ----
@@ -136,19 +169,6 @@ class HikerSummitView extends WatchUi.WatchFace {
         return null;
     }
 
-    private function getTimeText() as String {
-        var clock = System.getClockTime();
-        var minutes = clock.min.format("%02d");
-        if (System.getDeviceSettings().is24Hour) {
-            return clock.hour.format("%02d") + ":" + minutes;
-        }
-        var hour = clock.hour % 12;
-        if (hour == 0) {
-            hour = 12;
-        }
-        return hour.format("%d") + ":" + minutes;
-    }
-
     private function getHeartRateText() as String {
         var info = Activity.getActivityInfo();
         if (info != null && info.currentHeartRate != null) {
@@ -165,68 +185,52 @@ class HikerSummitView extends WatchUi.WatchFace {
 
     // ---- Drawing ----
 
-    private function drawRidgeLine(dc as Graphics.Dc) as Void {
-        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
+    private function drawBattery(dc as Graphics.Dc) as Void {
+        var battery = System.getSystemStats().battery.toNumber();
+        dc.setColor(WHITE, CLEAR);
+        dc.drawRectangle(25, 13, 24, 13);
+        dc.drawRectangle(26, 14, 22, 11);
+        dc.fillRectangle(49, 17, 3, 5);
+        dc.fillRectangle(29, 17, (16 * battery + 50) / 100, 5);
+        dc.drawText(56, 13, _statFont, battery.format("%d") + "%", LEFT);
+    }
+
+    private function drawScene(dc as Graphics.Dc, progress as Float, reached as Boolean) as Void {
+        var trailX = (progress * PEAK_X).toNumber();
+        var fillX = reached ? dc.getWidth() : trailX;
+
+        dc.setColor(WHITE, CLEAR);
         dc.setPenWidth(2);
         for (var i = 1; i < _ridgeX.size(); i++) {
             dc.drawLine(_ridgeX[i - 1], _ridgeY[i - 1], _ridgeX[i], _ridgeY[i]);
         }
         dc.setPenWidth(1);
-    }
+        dc.fillRectangle(0, GROUND_Y - 2, dc.getWidth(), 2);
 
-    private function drawMountain(dc as Graphics.Dc) as Void {
-        var points = [];
-        for (var i = 0; i < _ridgeX.size(); i++) {
-            points.add([_ridgeX[i], _ridgeY[i]]);
+        // The part already climbed
+        if (fillX > 0) {
+            var points = [];
+            for (var i = 0; i < _ridgeX.size(); i++) {
+                points.add([_ridgeX[i], _ridgeY[i]]);
+            }
+            points.add([176, GROUND_Y - 1]);
+            points.add([0, GROUND_Y - 1]);
+            dc.setClip(0, 0, fillX, GROUND_Y);
+            dc.fillPolygon(points);
+            dc.clearClip();
         }
-        points.add([176, 176]);
-        points.add([0, 176]);
-        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(points);
-    }
 
-    private function drawReadings(dc as Graphics.Dc, color, time as String,
-            battery as Number, heartRate as String) as Void {
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(88, 108, _timeFont, time, CENTER);
-
-        // Battery
-        dc.drawRectangle(30, 155, 24, 13);
-        dc.drawRectangle(31, 156, 22, 11);
-        dc.fillRectangle(54, 159, 3, 5);
-        dc.fillRectangle(34, 159, (16 * battery + 50) / 100, 5);
-        // "100%" would touch the heart, so a full battery drops the sign.
-        var batteryText = battery.format("%d") + (battery < 100 ? "%" : "");
-        dc.drawText(60, 155, _statFont, batteryText, LEFT);
-
-        // Heart rate
-        dc.fillPolygon([
-            [108, 169], [100, 160], [100, 156], [103, 153], [106, 153], [108, 156],
-            [110, 153], [113, 153], [116, 156], [116, 160]
-        ]);
-        dc.drawText(120, 155, _statFont, heartRate, LEFT);
-    }
-
-    private function drawDate(dc as Graphics.Dc) as Void {
-        var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
-        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(27, 10, _dateFont,
-            now.day.format("%d") + " " + _months[(now.month as Number) - 1], LEFT);
-    }
-
-    private function drawHiker(dc as Graphics.Dc, trailX as Number, reached as Boolean) as Void {
         var x = trailX;
         if (reached) {
             // Stand just below the flag.
-            x = 72;
-            dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(PEAK_X - 1, 32, 2, PEAK_Y - 30);
-            dc.fillPolygon([[PEAK_X, 32], [PEAK_X - 10, 36], [PEAK_X, 41]]);
+            x = 66;
+            dc.fillRectangle(PEAK_X - 1, 29, 2, PEAK_Y - 27);
+            dc.fillPolygon([[PEAK_X, 29], [PEAK_X - 10, 33], [PEAK_X, 38]]);
         } else if (x < 14) {
             x = 14;
-        } else if (x > 80) {
+        } else if (x > 76) {
             // Stop short of the peak until the goal is reached.
-            x = 80;
+            x = 76;
         }
         dc.drawBitmap(x - _hiker.getWidth() / 2, ridgeY(x) - _hiker.getHeight() + 3, _hiker);
     }
@@ -243,14 +247,14 @@ class HikerSummitView extends WatchUi.WatchFace {
         return _ridgeY[_ridgeY.size() - 1];
     }
 
-    private function drawMoon(dc as Graphics.Dc, steps as Number, reached as Boolean) as Void {
-        var x = _moonX;
-        var y = _moonY;
+    private function drawSteps(dc as Graphics.Dc, steps as Number, reached as Boolean) as Void {
+        var x = _windowX;
+        var y = _windowY;
 
-        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(x, y, _moonR);
+        dc.setColor(WHITE, CLEAR);
+        dc.fillCircle(x, y, _windowR);
+        dc.setColor(BLACK, CLEAR);
 
-        dc.setColor(BLACK, Graphics.COLOR_TRANSPARENT);
         if (reached) {
             dc.fillRectangle(x - 5, y - 23, 2, 16);
             dc.fillPolygon([[x - 4, y - 23], [x + 9, y - 18], [x - 4, y - 13]]);
@@ -272,5 +276,34 @@ class HikerSummitView extends WatchUi.WatchFace {
             top = y - 1;
         }
         dc.drawText(x, top, font, steps.format("%d"), CENTER);
+    }
+
+    // Always four digits on the 24-hour clock, such as 0705.
+    private function drawTime(dc as Graphics.Dc) as Void {
+        var clock = System.getClockTime();
+        dc.setColor(WHITE, CLEAR);
+        dc.drawText(7, TIME_Y, _timeFont, clock.hour.format("%02d"), LEFT);
+        dc.drawText(68, TIME_Y, _timeFont, clock.min.format("%02d"), LEFT);
+    }
+
+    // Seconds over heart rate, beside the time.
+    private function drawSide(dc as Graphics.Dc) as Void {
+        dc.setColor(WHITE, CLEAR);
+        if (!_asleep || _secondsAsleep) {
+            dc.drawText(SIDE_X + 1, TIME_Y, _secondsFont,
+                System.getClockTime().sec.format("%02d"), LEFT);
+        }
+        dc.fillPolygon([
+            [134, 139], [129, 133], [129, 130], [131, 128], [133, 128], [134, 130],
+            [135, 128], [137, 128], [139, 130], [139, 133]
+        ]);
+        dc.drawText(143, 126, _statFont, getHeartRateText(), LEFT);
+    }
+
+    private function drawDate(dc as Graphics.Dc) as Void {
+        var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
+        dc.setColor(WHITE, CLEAR);
+        dc.drawText(88, DATE_Y, _dateFont,
+            now.day.format("%02d") + " " + _months[(now.month as Number) - 1], CENTER);
     }
 }

@@ -9,7 +9,8 @@ class HikerSummitApp extends Application.AppBase {
     }
 
     function getInitialView() {
-        return [new HikerSummitView()];
+        var view = new HikerSummitView();
+        return [view, new HikerSummitDelegate(view)];
     }
 
     // The wearer changed a setting on their phone: redraw with it.

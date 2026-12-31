@@ -1,7 +1,8 @@
 """Regenerates the 1-bit fonts, the hiker sprite and the launcher icon.
 
-Usage: python3 tools/make_assets.py BarlowCondensed-Bold.ttf BarlowSemiCondensed-Medium.ttf
-Needs Pillow. The second font is for the time. Both are under the SIL Open Font License 1.1.
+Usage: python3 tools/make_assets.py BarlowCondensed-Bold.ttf
+Needs Pillow. Barlow is under the SIL Open Font License 1.1. The time and seconds are
+seven-segment digits drawn here.
 """
 import os
 import sys
@@ -9,14 +10,12 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'resources')
 TTF = sys.argv[1]
-TIME_TTF = sys.argv[2]
 SS = 8  # supersampling
 
 DIGITS = '0123456789'
 LETTERS = 'ABCDEFGJLMNOPRSTUVY'  # enough for the month names
 # name: characters, cap height in px, horizontal stretch, letter gap in px
 FONTS = {
-    'time': (DIGITS + ':', 40, 1.0, 3),
     'steps': (DIGITS, 17, 1.0, 1),
     'steps_small': (DIGITS, 14, 1.0, 1),
     'date': (DIGITS + LETTERS + ' ', 16, 1.0, 1),
@@ -39,7 +38,7 @@ def glyph(font, ch, cap, stretch):
 def make_font(name, chars, cap, stretch, gap):
     size = 10
     while True:  # find the size whose zero is exactly cap * SS high
-        font = ImageFont.truetype(TIME_TTF if name == 'time' else TTF, size)
+        font = ImageFont.truetype(TTF, size)
         box = font.getbbox('0')
         if box[3] - box[1] >= cap * SS:
             break
@@ -51,6 +50,10 @@ def make_font(name, chars, cap, stretch, gap):
         else:
             g = glyph(font, ch, cap, stretch)
             glyphs.append((ch, g, g.width + gap))
+    write_font(name, glyphs, cap, gap)
+
+
+def write_font(name, glyphs, cap, gap):
     # Tabular digits, so the time does not shift as it changes.
     widest = max(a for c, g, a in glyphs if c in DIGITS)
     width = sum((g.width if g else 0) + 1 for _, g, _ in glyphs) + 1
@@ -79,6 +82,37 @@ def make_font(name, chars, cap, stretch, gap):
     ]
     with open(os.path.join(ROOT, 'fonts', name + '.fnt'), 'w', newline='\n') as f:
         f.write('\n'.join(head + lines) + '\n')
+
+
+# Which segments each digit lights: top, upper left, upper right, middle,
+# lower left, lower right, bottom.
+SEGMENTS = {'0': 'abcefg', '1': 'cf', '2': 'acdeg', '3': 'acdfg', '4': 'bcdf',
+            '5': 'abdfg', '6': 'abdefg', '7': 'acf', '8': 'abcdefg', '9': 'abcdfg'}
+
+
+def make_segments(name, w, h, t, gap, split):
+    """Seven-segment digits, w x h px, strokes t px thick, split px between segments."""
+    k, m = t / 2, h / 2
+    s = split / 2 * 1.0
+    x0, x1, y0, y1 = k, w - k, k, h - k
+
+    def bar(x, y, z):  # horizontal, from x to z
+        return [(x + s, y), (x + s + k, y - k), (z - s - k, y - k), (z - s, y), (z - s - k, y + k), (x + s + k, y + k)]
+
+    def post(x, y, z):  # vertical, from y to z
+        return [(x, y + s), (x + k, y + s + k), (x + k, z - s - k), (x, z - s), (x - k, z - s - k), (x - k, y + s + k)]
+
+    shapes = {'a': bar(x0, y0, x1), 'd': bar(x0, m, x1), 'g': bar(x0, y1, x1),
+              'b': post(x0, y0, m), 'c': post(x1, y0, m), 'e': post(x0, m, y1), 'f': post(x1, m, y1)}
+    glyphs = []
+    for ch in DIGITS:
+        big = Image.new('L', (w * SS, h * SS), 0)
+        d = ImageDraw.Draw(big)
+        for seg in SEGMENTS[ch]:
+            d.polygon([(px * SS, py * SS) for px, py in shapes[seg]], fill=255)
+        img = big.resize((w, h), Image.BOX).point(lambda v: 255 if v >= 128 else 0)
+        glyphs.append((ch, img, w + gap))
+    write_font(name, glyphs, h, gap)
 
 
 HIKER = [
@@ -131,5 +165,7 @@ def make_icon(size=62):
 
 for font_name, spec in FONTS.items():
     make_font(font_name, *spec)
+make_segments('time', 25, 38, 5, 4, 1)
+make_segments('seconds', 12, 18, 3, 3, 0)
 make_hiker()
 make_icon()

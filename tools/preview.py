@@ -39,20 +39,7 @@ class Font:
             x += g['xadvance']
 
 
-F = {n: Font(n) for n in ('time', 'steps', 'steps_small', 'date', 'stat')}
-
-
-def readings(d, c, time, batt, hr):
-    F['time'].draw(d, 88, 108, time, c, True)
-    d.rectangle((30, 155, 53, 167), outline=c, width=2)
-    d.rectangle((54, 159, 56, 163), fill=c)
-    w = (16 * batt + 50) // 100
-    if w:
-        d.rectangle((34, 159, 33 + w, 163), fill=c)
-    F['stat'].draw(d, 60, 155, f'{batt}%' if batt < 100 else '100', c)
-    d.polygon([(108, 169), (100, 160), (100, 156), (103, 153), (106, 153), (108, 156),
-               (110, 153), (113, 153), (116, 156), (116, 160)], fill=c)
-    F['stat'].draw(d, 120, 155, hr, c)
+F = {n: Font(n) for n in ('time', 'seconds', 'steps', 'steps_small', 'date', 'stat')}
 
 
 def ridge_y(x):
@@ -61,27 +48,40 @@ def ridge_y(x):
             return b + int((e - b) * (x - a) / (c - a))
 
 
-def face(steps, goal=10000, time='10:08', batt=82, hr='64', date='31 DEC'):
+def face(steps, goal=10000, time='1008', sec='45', batt=82, hr='64', date='31 DEC'):
     done = steps >= goal
-    trail = int(min(1, steps / goal) * 90)
-    fill = 176 if done else trail
+    trail = int(min(1, steps / goal) * 88)
     img = Image.new('1', (176, 176), 0)
     d = ImageDraw.Draw(img)
+    # Battery
+    d.rectangle((25, 13, 48, 25), outline=1, width=2)
+    d.rectangle((49, 17, 51, 21), fill=1)
+    w = (16 * batt + 50) // 100
+    if w:
+        d.rectangle((29, 17, 28 + w, 21), fill=1)
+    F['stat'].draw(d, 56, 13, f'{batt}%', 1)
+    # Scene
     d.line(RIDGE, fill=1, width=2)
-    readings(d, 1, time, batt, hr)
+    d.rectangle((0, 91, 175, 92), fill=1)
     snow = Image.new('1', (176, 176), 0)
-    s = ImageDraw.Draw(snow)
-    s.polygon(RIDGE + [(176, 176), (0, 176)], fill=1)
-    readings(s, 0, time, batt, hr)
-    img.paste(snow.crop((0, 0, fill, 176)), (0, 0))
-    F['date'].draw(d, 27, 10, date, 1)
-    x = 72 if done else max(14, min(80, trail))
+    ImageDraw.Draw(snow).polygon(RIDGE + [(176, 92), (0, 92)], fill=1)
+    fill = 176 if done else trail
+    d.bitmap((0, 0), snow.crop((0, 0, max(fill, 1), 93)) if fill else Image.new('1', (1, 1)), fill=1)
+    x = 66 if done else max(14, min(76, trail))
     if done:
-        d.rectangle((89, 32, 90, 49), fill=1)
-        d.polygon([(90, 32), (80, 36), (90, 41)], fill=1)
+        d.rectangle((87, 29, 88, 45), fill=1)
+        d.polygon([(88, 29), (78, 33), (88, 38)], fill=1)
     hiker = Image.open(os.path.join(RES, 'drawables', 'hiker.png'))
     img.paste(hiker.convert('1'), (x - hiker.width // 2, ridge_y(x) - hiker.height + 3),
               hiker.getchannel('A').convert('1'))
+    # Time, seconds, heart rate, date
+    F['time'].draw(d, 7, 102, time[:2], 1)
+    F['time'].draw(d, 68, 102, time[2:], 1)
+    F['seconds'].draw(d, 129, 102, sec, 1)
+    d.polygon([(134, 139), (129, 133), (129, 130), (131, 128), (133, 128), (134, 130),
+               (135, 128), (137, 128), (139, 130), (139, 133)], fill=1)
+    F['stat'].draw(d, 143, 126, hr, 1)
+    F['date'].draw(d, 88, 147, date, 1, True)
     # Bezel of the round window, then the moon
     d.ellipse((MX - 31, MY - 31, MX + 31, MY + 31), fill=0)
     d.ellipse((MX - MR, MY - MR, MX + MR, MY + MR), fill=1)
@@ -106,8 +106,9 @@ def face(steps, goal=10000, time='10:08', batt=82, hr='64', date='31 DEC'):
 
 
 if __name__ == '__main__':
-    shots = [face(0, time='6:30', batt=100, hr='--'), face(2100), face(7400), face(9900, time='23:59', batt=5, hr='182'),
-             face(10000), face(23456, time='20:00', batt=100, hr='101', date='30 MAR')]
+    shots = [face(0, time='0630', sec='00', batt=100, hr='--', date='01 JAN'), face(2100), face(7400, time='1652'),
+             face(9900, time='2359', batt=5, hr='182'), face(10000, time='1937', sec='28'),
+             face(23456, time='2000', batt=100, hr='101', date='30 MAR')]
     sheet = Image.new('RGB', (3 * 186 + 10, 2 * 186 + 10), (42, 45, 42))
     for i, shot in enumerate(shots):
         sheet.paste(shot, (10 + i % 3 * 186, 10 + i // 3 * 186))

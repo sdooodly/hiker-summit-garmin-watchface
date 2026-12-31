@@ -1,5 +1,6 @@
 <fonts>
     <font id="TimeFont" filename="time.fnt" antialias="false"/>
+    <font id="SecondsFont" filename="seconds.fnt" antialias="false"/>
     <font id="StepsFont" filename="steps.fnt" antialias="false"/>
     <font id="StepsSmallFont" filename="steps_small.fnt" antialias="false"/>
     <font id="DateFont" filename="date.fnt" antialias="false"/>

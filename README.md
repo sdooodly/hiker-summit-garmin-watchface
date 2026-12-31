@@ -9,7 +9,8 @@ walk, and reaches the flag when you hit the daily step goal.
 
 - **Round window:** steps today. The footprints become a flag at the goal.
 - **Mountain:** fills from the left as you get closer to the goal.
-- **Also shown:** time (12 or 24-hour, following the watch), date, battery, heart rate.
+- **Time:** four digits on the 24-hour clock, with seconds beside it.
+- **Also shown:** live heart rate, battery and date.
 - **Goal:** follows your Garmin step goal, including the automatic one. To use a
   different number, open the face's settings in the Connect IQ app and choose your own.
 
@@ -56,6 +57,6 @@ For the store, run **Monkey C: Export Project** and upload the `.iq` file.
 
 ## Credits
 
-Text is made into bitmaps from Barlow Condensed Bold and, for the time, Barlow Semi
-Condensed Medium. Both are under the
-[SIL Open Font License 1.1](resources/fonts/OFL.txt).
+Text is made into bitmaps from Barlow Condensed Bold, under the
+[SIL Open Font License 1.1](resources/fonts/OFL.txt). The time and seconds are
+seven-segment digits drawn by `tools/make_assets.py`.
