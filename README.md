@@ -1,0 +1,53 @@
+# Hiker Summit
+
+A watch face for the Garmin Instinct 2X Solar. A hiker climbs a mountain as you
+walk, and reaches the flag when you hit your daily step goal (10,000 by default).
+
+![Layout preview](docs/preview.png)
+
+*Drawn by `tools/preview.py`, not captured from Garmin's simulator.*
+
+- **Round window:** steps today. The footprints become a flag at the goal.
+- **Mountain:** fills from the left as you get closer to the goal.
+- **Also shown:** time (12 or 24-hour, following the watch), date, battery, heart rate.
+- **Setting:** daily step goal, changed in the Garmin Connect or Connect IQ app.
+
+Day and month names are in English only. The app asks for no permissions.
+
+## Status
+
+Not yet compiled or run. The source passes a syntax check only. Still to do:
+
+- [ ] Build with the Connect IQ SDK
+- [ ] Check the layout and memory use in the simulator
+- [ ] Try it on a real Instinct 2X
+- [ ] Submit to the Connect IQ Store
+
+## Build it on Windows
+
+1. Install [Visual Studio Code](https://code.visualstudio.com/) and a Java JDK (17 or later).
+2. Install the [Connect IQ SDK Manager](https://developer.garmin.com/connect-iq/sdk/).
+   Sign in, download the latest SDK, and download the **Instinct 2X Solar** device.
+3. In VS Code, install Garmin's **Monkey C** extension.
+4. Open this folder, press `Ctrl+Shift+P`, and run **Monkey C: Generate a Developer Key**.
+   Keep the key outside this folder and back it up: every store update needs the same key.
+5. Open `source/HikerSummitView.mc`, press `F5`, and pick **instinct2x** to start the simulator.
+
+To put it on your watch, run **Monkey C: Build for Device**, connect the watch by
+USB, and copy the `.prg` file into its `GARMIN/Apps` folder.
+
+For the store, run **Monkey C: Export Project** and upload the `.iq` file.
+
+## Layout
+
+| Path | What it holds |
+|---|---|
+| `source/` | Watch face code |
+| `resources/` | Fonts, artwork, text and settings |
+| `tools/make_assets.py` | Regenerates the fonts, hiker and icon |
+| `tools/preview.py` | Draws the preview image |
+
+## Credits
+
+Numerals and text are bitmaps made from Barlow Condensed Bold, under the
+[SIL Open Font License 1.1](resources/fonts/OFL.txt).

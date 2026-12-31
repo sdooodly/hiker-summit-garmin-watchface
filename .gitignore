@@ -1,0 +1,13 @@
+# Build output
+bin/
+*.prg
+*.iq
+*.prg.debug.xml
+
+# Signing key: never commit this
+developer_key*
+*.der
+*.pem
+
+.DS_Store
+__pycache__/
