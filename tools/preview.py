@@ -42,9 +42,9 @@ F = {n: Font(n) for n in ('time', 'seconds', 'steps', 'steps_small', 'date', 'st
 
 
 def ridge(rates):
-    """rates: 29 averages, oldest first, or None for the plain mountain."""
+    """rates: 28 averages, oldest first, or None for the plain mountain."""
     if not rates:
-        return [58 + ((18 - i) if i < 18 else (i - 18) * 3 // 2) * 28 // 18 for i in range(29)]
+        return [58 + ((18 - i) if i < 18 else (i - 18) * 3 // 2) * 28 // 18 for i in range(28)]
     low, span = min(rates), max(30, max(rates) - min(rates))
     return [86 - (r - low) * 28 // span for r in rates]
 
@@ -52,7 +52,7 @@ def ridge(rates):
 def day(seed, base, bumps):
     rnd = random.Random(seed)
     return [round(base + rnd.uniform(-3, 3) + sum(h * math.exp(-((i - c) / w) ** 2) for c, h, w in bumps))
-            for i in range(29)]
+            for i in range(28)]
 
 
 def face(steps, goal=10000, time='1008', sec='45', batt=82, hr='64', date='31 DEC', rates=None, body='72'):
@@ -60,10 +60,10 @@ def face(steps, goal=10000, time='1008', sec='45', batt=82, hr='64', date='31 DE
     R = ridge(rates)
 
     def at(x):
-        i = min(x // 4, 28)
-        return R[28] if i == 28 else R[i] + int((R[i + 1] - R[i]) * (x - i * 4) / 4)
+        i = min(x // 4, 27)
+        return R[27] if i == 27 else R[i] + int((R[i + 1] - R[i]) * (x - i * 4) / 4)
 
-    trail = int(min(1, steps / goal) * 112)
+    trail = int(min(1, steps / goal) * 108)
     img = Image.new('1', (176, 176), 0)
     d = ImageDraw.Draw(img)
     # Battery
@@ -74,11 +74,11 @@ def face(steps, goal=10000, time='1008', sec='45', batt=82, hr='64', date='31 DE
         d.rectangle((29, 17, 28 + w, 21), fill=1)
     F['stat'].draw(d, 56, 13, f'{batt}%', 1)
     # Mountain
-    pts = [(i * 4, y) for i, y in enumerate(R)] + [(117, 93)]
+    pts = [(i * 4, y) for i, y in enumerate(R)] + [(113, 93)]
     d.line(pts, fill=1, width=2)
     snow = Image.new('1', (176, 176), 0)
     ImageDraw.Draw(snow).polygon(pts + [(0, 93)], fill=1)
-    fill = 118 if done else trail
+    fill = 114 if done else trail
     if fill:
         d.bitmap((0, 0), snow.crop((0, 0, fill, 94)), fill=1)
     x = max(12, min(92, trail))
@@ -92,9 +92,9 @@ def face(steps, goal=10000, time='1008', sec='45', batt=82, hr='64', date='31 DE
     img.paste(hiker.convert('1'), (x - hiker.width // 2, at(x) - hiker.height + 3),
               hiker.getchannel('A').convert('1'))
     # Heart rate now
-    d.polygon([(128, 92), (123, 86), (123, 83), (125, 81), (127, 81), (128, 83),
-               (129, 81), (131, 81), (133, 83), (133, 86)], fill=1)
-    F['steps'].draw(d, 137, 77, hr, 1)
+    F['seconds'].draw(d, 129 if len(hr) < 3 else 117, 78, hr, 1)
+    d.polygon([(166 + a, b) for a, b in ((0, 93), (-5, 87), (-5, 84), (-3, 82), (-1, 82), (0, 84),
+                                         (1, 82), (3, 82), (5, 84), (5, 87))], fill=1)
     # Time, seconds, Body Battery, date
     F['time'].draw(d, 6, 102, time[:2], 1)
     d.rectangle((62, 112, 65, 116), fill=1)
@@ -103,8 +103,8 @@ def face(steps, goal=10000, time='1008', sec='45', batt=82, hr='64', date='31 DE
     F['seconds'].draw(d, 129, 102, sec, 1)
     F['seconds'].draw(d, 129, 123, body, 1)
     if len(body) < 3:
-        d.ellipse((163, 124, 167, 128), fill=1)
-        for box in ((162, 130, 168, 134), (163, 135, 164, 139), (166, 135, 167, 139)):
+        d.ellipse((164, 124, 168, 128), fill=1)
+        for box in ((163, 130, 169, 134), (164, 135, 165, 139), (167, 135, 168, 139)):
             d.rectangle(box, fill=1)
     F['date'].draw(d, 88, 147, date, 1, True)
     # Bezel of the round window, then the moon

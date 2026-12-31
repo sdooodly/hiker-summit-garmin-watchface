@@ -32,9 +32,9 @@ class HikerSummitView extends WatchUi.WatchFace {
 
     // The mountain: one point every POINT_GAP px, between RIDGE_TOP and RIDGE_LOW.
     // It stops at RIDGE_W, clear of the frame around the round window.
-    private const POINTS = 29;
+    private const POINTS = 28;
     private const POINT_GAP = 4;
-    private const RIDGE_W = 112;
+    private const RIDGE_W = 108;
     private const RIDGE_TOP = 58;
     private const RIDGE_LOW = 86;
     private const GROUND_Y = 94;
@@ -47,10 +47,14 @@ class HikerSummitView extends WatchUi.WatchFace {
     private const DATE_Y = 147;
 
     // Heart rate now and seconds: the only part redrawn every second.
-    private const LIVE_X = 122;
-    private const LIVE_Y = 76;
-    private const LIVE_W = 54;
-    private const LIVE_H = 45;
+    private const LIVE_X = 116;
+    private const LIVE_Y = 77;
+    private const LIVE_W = 60;
+    private const LIVE_H = 43;
+
+    // The right-hand column: numbers start at COLUMN_X, icons center on ICON_X.
+    private const COLUMN_X = 129;
+    private const ICON_X = 166;
 
     private var _ridge as Array<Number> = new Array<Number>[POINTS];
     private var _bodyBattery as String = "--";
@@ -135,7 +139,9 @@ class HikerSummitView extends WatchUi.WatchFace {
         }
         dc.setClip(LIVE_X, LIVE_Y, LIVE_W, LIVE_H);
         dc.setColor(BLACK, BLACK);
-        dc.fillRectangle(LIVE_X, LIVE_Y, LIVE_W, LIVE_H);
+        // Heart rate, then seconds; the time's last digit lies between them.
+        dc.fillRectangle(LIVE_X, LIVE_Y, LIVE_W, 19);
+        dc.fillRectangle(COLUMN_X - 2, TIME_Y, LIVE_W, 18);
         drawLive(dc);
         dc.clearClip();
     }
@@ -395,13 +401,16 @@ class HikerSummitView extends WatchUi.WatchFace {
     // Heart rate now, at the end of the mountain, and seconds beside the time.
     private function drawLive(dc as Graphics.Dc) as Void {
         dc.setColor(WHITE, CLEAR);
+        var rate = getHeartRateText();
+        // Three digits start further left, to stay clear of the heart.
+        dc.drawText(rate.length() < 3 ? COLUMN_X : COLUMN_X - 12, 78, _secondsFont, rate, LEFT);
         dc.fillPolygon([
-            [128, 92], [123, 86], [123, 83], [125, 81], [127, 81], [128, 83],
-            [129, 81], [131, 81], [133, 83], [133, 86]
+            [ICON_X, 93], [ICON_X - 5, 87], [ICON_X - 5, 84], [ICON_X - 3, 82],
+            [ICON_X - 1, 82], [ICON_X, 84], [ICON_X + 1, 82], [ICON_X + 3, 82],
+            [ICON_X + 5, 84], [ICON_X + 5, 87]
         ]);
-        dc.drawText(137, 77, _stepsFont, getHeartRateText(), LEFT);
         if (!_asleep || _secondsAsleep) {
-            dc.drawText(129, TIME_Y, _secondsFont,
+            dc.drawText(COLUMN_X, TIME_Y, _secondsFont,
                 System.getClockTime().sec.format("%02d"), LEFT);
         }
     }
@@ -409,13 +418,13 @@ class HikerSummitView extends WatchUi.WatchFace {
     // Body Battery under the seconds, in the same numerals. The figure tells them apart.
     private function drawBodyBattery(dc as Graphics.Dc) as Void {
         dc.setColor(WHITE, CLEAR);
-        dc.drawText(129, TIME_Y + 21, _secondsFont, _bodyBattery, LEFT);
+        dc.drawText(COLUMN_X, TIME_Y + 21, _secondsFont, _bodyBattery, LEFT);
         // At 100 there is no room for the figure, and no need: seconds stop at 59.
         if (_bodyBattery.length() < 3) {
-            dc.fillCircle(165, TIME_Y + 24, 2);
-            dc.fillRectangle(162, TIME_Y + 28, 7, 5);
-            dc.fillRectangle(163, TIME_Y + 33, 2, 5);
-            dc.fillRectangle(166, TIME_Y + 33, 2, 5);
+            dc.fillCircle(ICON_X, TIME_Y + 24, 2);
+            dc.fillRectangle(ICON_X - 3, TIME_Y + 28, 7, 5);
+            dc.fillRectangle(ICON_X - 2, TIME_Y + 33, 2, 5);
+            dc.fillRectangle(ICON_X + 1, TIME_Y + 33, 2, 5);
         }
     }
 
