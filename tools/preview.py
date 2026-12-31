@@ -62,7 +62,6 @@ def face(steps, goal=10000, time='1008', sec='45', batt=82, hr='64', date='31 DE
     F['stat'].draw(d, 56, 13, f'{batt}%', 1)
     # Scene
     d.line(RIDGE, fill=1, width=2)
-    d.rectangle((0, 91, 175, 92), fill=1)
     snow = Image.new('1', (176, 176), 0)
     ImageDraw.Draw(snow).polygon(RIDGE + [(176, 92), (0, 92)], fill=1)
     fill = 176 if done else trail
@@ -108,8 +107,8 @@ def face(steps, goal=10000, time='1008', sec='45', batt=82, hr='64', date='31 DE
 
 
 if __name__ == '__main__':
-    shots = [face(0, time='0630', sec='00', batt=100, hr='--', date='01 JAN'), face(2100), face(7400, time='1652'),
-             face(9900, time='2359', batt=5, hr='182'), face(10000, time='1937', sec='28'),
+    shots = [face(0, time='0630', sec='00', batt=100, hr='--', date='01 JAN'), face(2100), face(7400, time='0212'),
+             face(9900, time='2359', batt=5, hr='182'), face(10000, time='1111', sec='11'),
              face(23456, time='2000', batt=100, hr='101', date='30 MAR')]
     sheet = Image.new('RGB', (3 * 186 + 10, 2 * 186 + 10), (42, 45, 42))
     for i, shot in enumerate(shots):

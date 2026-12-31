@@ -84,9 +84,9 @@ def write_font(name, glyphs, cap, gap):
         f.write('\n'.join(head + lines) + '\n')
 
 
-# Which segments each digit lights: top, upper left, upper right, middle,
+# Which segments each digit lights (1 is drawn separately): top, upper left, upper right, middle,
 # lower left, lower right, bottom.
-SEGMENTS = {'0': 'abcefg', '1': 'cf', '2': 'acdeg', '3': 'acdfg', '4': 'bcdf',
+SEGMENTS = {'0': 'abcefg', '1': '', '2': 'acdeg', '3': 'acdfg', '4': 'bcdf',
             '5': 'abdfg', '6': 'abdefg', '7': 'acf', '8': 'abcdefg', '9': 'abcdfg'}
 
 
@@ -108,8 +108,17 @@ def make_segments(name, w, h, t, gap, split):
     for ch in DIGITS:
         big = Image.new('L', (w * SS, h * SS), 0)
         d = ImageDraw.Draw(big)
-        for seg in SEGMENTS[ch]:
-            d.polygon([(px * SS, py * SS) for px, py in shapes[seg]], fill=255)
+        parts = [shapes[seg] for seg in SEGMENTS[ch]]
+        if ch == '1':
+            # A real display lights only the right side, which leaves a hole in
+            # the time. A flag, stem and foot fill the digit's space instead.
+            mid = (w - t) // 2 + k
+            inset = w // 8
+            parts = [[(inset, 0), (mid + k, 0), (mid + k, t), (inset, t)],
+                     [(mid - k, 0), (mid + k, 0), (mid + k, h), (mid - k, h)],
+                     [(inset, h - t), (w - inset, h - t), (w - inset, h), (inset, h)]]
+        for part in parts:
+            d.polygon([(px * SS, py * SS - (py > 0)) for px, py in part], fill=255)
         img = big.resize((w, h), Image.BOX).point(lambda v: 255 if v >= 128 else 0)
         glyphs.append((ch, img, w + gap))
     write_font(name, glyphs, h, gap)

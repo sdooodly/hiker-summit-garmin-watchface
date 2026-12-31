@@ -205,7 +205,6 @@ class HikerSummitView extends WatchUi.WatchFace {
             dc.drawLine(_ridgeX[i - 1], _ridgeY[i - 1], _ridgeX[i], _ridgeY[i]);
         }
         dc.setPenWidth(1);
-        dc.fillRectangle(0, GROUND_Y - 2, dc.getWidth(), 2);
 
         // The part already climbed
         if (fillX > 0) {
