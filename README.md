@@ -56,5 +56,6 @@ For the store, run **Monkey C: Export Project** and upload the `.iq` file.
 
 ## Credits
 
-Numerals and text are bitmaps made from Barlow Condensed Bold, under the
+Text is made into bitmaps from Barlow Condensed Bold and, for the time, Barlow Semi
+Condensed Medium. Both are under the
 [SIL Open Font License 1.1](resources/fonts/OFL.txt).

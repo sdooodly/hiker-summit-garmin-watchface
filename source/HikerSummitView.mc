@@ -188,7 +188,7 @@ class HikerSummitView extends WatchUi.WatchFace {
     private function drawReadings(dc as Graphics.Dc, color, time as String,
             battery as Number, heartRate as String) as Void {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(88, 109, _timeFont, time, CENTER);
+        dc.drawText(88, 108, _timeFont, time, CENTER);
 
         // Battery
         dc.drawRectangle(30, 155, 24, 13);

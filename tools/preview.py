@@ -43,7 +43,7 @@ F = {n: Font(n) for n in ('time', 'steps', 'steps_small', 'date', 'stat')}
 
 
 def readings(d, c, time, batt, hr):
-    F['time'].draw(d, 88, 109, time, c, True)
+    F['time'].draw(d, 88, 108, time, c, True)
     d.rectangle((30, 155, 53, 167), outline=c, width=2)
     d.rectangle((54, 159, 56, 163), fill=c)
     w = (16 * batt + 50) // 100

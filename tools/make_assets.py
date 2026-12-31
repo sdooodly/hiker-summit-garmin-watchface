@@ -1,7 +1,7 @@
 """Regenerates the 1-bit fonts, the hiker sprite and the launcher icon.
 
-Usage: python3 tools/make_assets.py path/to/BarlowCondensed-Bold.ttf
-Needs Pillow. The font is Barlow Condensed Bold (SIL Open Font License 1.1).
+Usage: python3 tools/make_assets.py BarlowCondensed-Bold.ttf BarlowSemiCondensed-Medium.ttf
+Needs Pillow. The second font is for the time. Both are under the SIL Open Font License 1.1.
 """
 import os
 import sys
@@ -9,13 +9,14 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'resources')
 TTF = sys.argv[1]
+TIME_TTF = sys.argv[2]
 SS = 8  # supersampling
 
 DIGITS = '0123456789'
 LETTERS = 'ABCDEFGJLMNOPRSTUVY'  # enough for the month names
 # name: characters, cap height in px, horizontal stretch, letter gap in px
 FONTS = {
-    'time': (DIGITS + ':', 38, 1.34, 2),
+    'time': (DIGITS + ':', 40, 1.0, 3),
     'steps': (DIGITS, 17, 1.0, 1),
     'steps_small': (DIGITS, 14, 1.0, 1),
     'date': (DIGITS + LETTERS + ' ', 16, 1.0, 1),
@@ -38,7 +39,7 @@ def glyph(font, ch, cap, stretch):
 def make_font(name, chars, cap, stretch, gap):
     size = 10
     while True:  # find the size whose zero is exactly cap * SS high
-        font = ImageFont.truetype(TTF, size)
+        font = ImageFont.truetype(TIME_TTF if name == 'time' else TTF, size)
         box = font.getbbox('0')
         if box[3] - box[1] >= cap * SS:
             break
