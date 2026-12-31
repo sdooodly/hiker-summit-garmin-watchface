@@ -1,3 +1,7 @@
 <strings>
     <string id="AppName">Hiker Summit</string>
+    <string id="GoalSourceTitle">Step goal</string>
+    <string id="GoalSourceGarmin">My Garmin step goal</string>
+    <string id="GoalSourceCustom">My own goal (set below)</string>
+    <string id="CustomGoalTitle">My own daily goal (steps)</string>
 </strings>

@@ -1,0 +1,11 @@
+<settings>
+    <setting propertyKey="@Properties.GoalSource" title="@Strings.GoalSourceTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.GoalSourceGarmin</listEntry>
+            <listEntry value="1">@Strings.GoalSourceCustom</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.CustomGoal" title="@Strings.CustomGoalTitle">
+        <settingConfig type="numeric" min="500" max="99999"/>
+    </setting>
+</settings>

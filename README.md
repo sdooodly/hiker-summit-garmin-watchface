@@ -1,7 +1,7 @@
 # Hiker Summit
 
 A watch face for the Garmin Instinct 2X Solar. A hiker climbs a mountain as you
-walk, and reaches the flag when you hit the daily step goal set in Garmin.
+walk, and reaches the flag when you hit the daily step goal.
 
 ![Layout preview](docs/preview.png)
 
@@ -10,8 +10,8 @@ walk, and reaches the flag when you hit the daily step goal set in Garmin.
 - **Round window:** steps today. The footprints become a flag at the goal.
 - **Mountain:** fills from the left as you get closer to the goal.
 - **Also shown:** time (12 or 24-hour, following the watch), date, battery, heart rate.
-- **Goal:** read from the watch, so it follows your Garmin step goal, including the
-  automatic one. If the watch reports no goal, the face uses 10,000.
+- **Goal:** follows your Garmin step goal, including the automatic one. To use a
+  different number, open the face's settings in the Connect IQ app and choose your own.
 
 Day and month names are in English only. The app asks for no permissions.
 
@@ -50,7 +50,7 @@ For the store, run **Monkey C: Export Project** and upload the `.iq` file.
 | Path | What it holds |
 |---|---|
 | `source/` | Watch face code |
-| `resources/` | Fonts, artwork and text |
+| `resources/` | Fonts, artwork, text and settings |
 | `tools/make_assets.py` | Regenerates the fonts, hiker and icon |
 | `tools/preview.py` | Draws the preview image |
 
