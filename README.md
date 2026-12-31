@@ -26,6 +26,12 @@ Not yet compiled or run. The source passes a syntax check only. Still to do:
 
 ## Build it on Windows
 
+Quick way: double-click `setup-and-run.cmd`. It installs Java and the VS Code extension,
+creates a developer key in `Documents\Garmin developer key`, then builds and starts the
+simulator. You download the SDK yourself, because Garmin asks you to sign in.
+
+By hand:
+
 1. Install [Visual Studio Code](https://code.visualstudio.com/) and a Java JDK (17 or later).
 2. Install the [Connect IQ SDK Manager](https://developer.garmin.com/connect-iq/sdk/).
    Sign in, download the latest SDK, and download the **Instinct 2X Solar** device.
