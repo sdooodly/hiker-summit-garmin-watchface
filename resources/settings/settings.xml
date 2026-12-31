@@ -1,5 +1,0 @@
-<settings>
-    <setting propertyKey="@Properties.StepGoal" title="@Strings.StepGoalTitle">
-        <settingConfig type="numeric" min="1000" max="99999"/>
-    </setting>
-</settings>

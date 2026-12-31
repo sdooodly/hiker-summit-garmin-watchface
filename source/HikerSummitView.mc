@@ -1,6 +1,5 @@
 import Toybox.Activity;
 import Toybox.ActivityMonitor;
-import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
@@ -13,7 +12,8 @@ import Toybox.WatchUi;
 // drawn on it flips from white on black to black on white.
 class HikerSummitView extends WatchUi.WatchFace {
 
-    private const DEFAULT_GOAL = 10000;
+    // Used only if the watch reports no step goal.
+    private const FALLBACK_GOAL = 10000;
     private const WHITE = Graphics.COLOR_WHITE;
     private const BLACK = Graphics.COLOR_BLACK;
     private const CENTER = Graphics.TEXT_JUSTIFY_CENTER;
@@ -109,17 +109,10 @@ class HikerSummitView extends WatchUi.WatchFace {
         return steps == null ? 0 : steps;
     }
 
+    // The daily step goal set in Garmin, including Garmin's automatic goal.
     private function getGoal() as Number {
-        var goal = null;
-        try {
-            goal = Application.Properties.getValue("StepGoal");
-        } catch (e) {
-            goal = null;
-        }
-        if (goal instanceof Lang.Number && goal > 0) {
-            return goal;
-        }
-        return DEFAULT_GOAL;
+        var goal = ActivityMonitor.getInfo().stepGoal;
+        return (goal == null || goal <= 0) ? FALLBACK_GOAL : goal;
     }
 
     private function getTimeText() as String {
