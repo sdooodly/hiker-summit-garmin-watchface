@@ -95,9 +95,12 @@ echo The build failed. Tell Claude, who can read the log.
 goto end
 :built
 echo BUILD: ok >> "%LOG%"
-echo Built. Starting the simulator.
+tasklist /fi "imagename eq simulator.exe" 2> nul | find /i "simulator.exe" > nul && goto simready
+echo Built. Starting the simulator. This takes about 15 seconds.
 start "" "%SDK%\bin\simulator.exe"
-timeout /t 8 /nobreak > nul
+timeout /t 15 /nobreak > nul
+:simready
+echo Loading the watch face.
 start "Hiker Summit" /min cmd /c ""%SDK%\bin\monkeydo.bat" bin\HikerSummit.prg instinct2x > bin\run.log 2>&1"
 echo The watch face should appear in the simulator.
 
