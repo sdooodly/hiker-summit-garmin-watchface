@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 RES = os.path.join(ROOT, 'resources')
-MX, MY, MR = 144, 32, 29
+MX, MY, MR = 144, 31, 30  # the round window, as the simulator reports it
 
 
 class Font:

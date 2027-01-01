@@ -43,14 +43,10 @@ class HikerSummitView extends WatchUi.WatchFace {
     // afternoon does not look like a mountain range.
     private const MIN_RANGE = 30;
 
+    // Garmin draws these fonts 1 px below the height it is given.
+    private const FONT_DY = 1;
     private const TIME_Y = 102;
     private const DATE_Y = 147;
-
-    // Heart rate now and seconds: the only part redrawn every second.
-    private const LIVE_X = 116;
-    private const LIVE_Y = 77;
-    private const LIVE_W = 60;
-    private const LIVE_H = 43;
 
     // The right-hand column: numbers start at COLUMN_X, icons center on ICON_X.
     private const COLUMN_X = 129;
@@ -77,13 +73,11 @@ class HikerSummitView extends WatchUi.WatchFace {
     private var _windowY = 32;
     private var _windowR = 29;
 
+    // The watch sleeps when the wrist is down. Seconds show only while it is awake.
     private var _asleep = false;
-    // Whether the watch lets this face redraw the seconds while it is asleep.
-    private var _secondsAsleep = false;
 
     function initialize() {
         WatchFace.initialize();
-        _secondsAsleep = WatchUi.WatchFace has :onPartialUpdate;
     }
 
     function onLayout(dc as Graphics.Dc) as Void {
@@ -132,20 +126,6 @@ class HikerSummitView extends WatchUi.WatchFace {
         drawDate(dc);
     }
 
-    // Every second while asleep, within a strict power limit.
-    function onPartialUpdate(dc as Graphics.Dc) as Void {
-        if (!_secondsAsleep) {
-            return;
-        }
-        dc.setClip(LIVE_X, LIVE_Y, LIVE_W, LIVE_H);
-        dc.setColor(BLACK, BLACK);
-        // Heart rate, then seconds; the time's last digit lies between them.
-        dc.fillRectangle(LIVE_X, LIVE_Y, LIVE_W, 19);
-        dc.fillRectangle(COLUMN_X - 2, TIME_Y, LIVE_W, 18);
-        drawLive(dc);
-        dc.clearClip();
-    }
-
     function onEnterSleep() as Void {
         _asleep = true;
         WatchUi.requestUpdate();
@@ -153,12 +133,6 @@ class HikerSummitView extends WatchUi.WatchFace {
 
     function onExitSleep() as Void {
         _asleep = false;
-        WatchUi.requestUpdate();
-    }
-
-    // The watch has stopped our once-a-second updates: hide seconds while asleep.
-    function stopSecondsAsleep() as Void {
-        _secondsAsleep = false;
         WatchUi.requestUpdate();
     }
 
@@ -291,7 +265,7 @@ class HikerSummitView extends WatchUi.WatchFace {
         dc.drawRectangle(26, 14, 22, 11);
         dc.fillRectangle(49, 17, 3, 5);
         dc.fillRectangle(29, 17, (16 * battery + 50) / 100, 5);
-        dc.drawText(56, 13, _statFont, battery.format("%d") + "%", LEFT);
+        dc.drawText(56, 13 - FONT_DY, _statFont, battery.format("%d") + "%", LEFT);
     }
 
     private function drawScene(dc as Graphics.Dc, progress as Float, reached as Boolean) as Void {
@@ -385,17 +359,17 @@ class HikerSummitView extends WatchUi.WatchFace {
             font = _stepsSmallFont;
             top = y - 1;
         }
-        dc.drawText(x, top, font, steps.format("%d"), CENTER);
+        dc.drawText(x, top - FONT_DY, font, steps.format("%d"), CENTER);
     }
 
     // Always four digits on the 24-hour clock, such as 07:05.
     private function drawTime(dc as Graphics.Dc) as Void {
         var clock = System.getClockTime();
         dc.setColor(WHITE, CLEAR);
-        dc.drawText(6, TIME_Y, _timeFont, clock.hour.format("%02d"), LEFT);
+        dc.drawText(6, TIME_Y - FONT_DY, _timeFont, clock.hour.format("%02d"), LEFT);
         dc.fillRectangle(62, TIME_Y + 10, 4, 5);
         dc.fillRectangle(62, TIME_Y + 23, 4, 5);
-        dc.drawText(70, TIME_Y, _timeFont, clock.min.format("%02d"), LEFT);
+        dc.drawText(70, TIME_Y - FONT_DY, _timeFont, clock.min.format("%02d"), LEFT);
     }
 
     // Heart rate now, at the end of the mountain, and seconds beside the time.
@@ -403,14 +377,14 @@ class HikerSummitView extends WatchUi.WatchFace {
         dc.setColor(WHITE, CLEAR);
         var rate = getHeartRateText();
         // Three digits start further left, to stay clear of the heart.
-        dc.drawText(rate.length() < 3 ? COLUMN_X : COLUMN_X - 12, 78, _secondsFont, rate, LEFT);
+        dc.drawText(rate.length() < 3 ? COLUMN_X : COLUMN_X - 12, 78 - FONT_DY, _secondsFont, rate, LEFT);
         dc.fillPolygon([
             [ICON_X, 93], [ICON_X - 5, 87], [ICON_X - 5, 84], [ICON_X - 3, 82],
             [ICON_X - 1, 82], [ICON_X, 84], [ICON_X + 1, 82], [ICON_X + 3, 82],
             [ICON_X + 5, 84], [ICON_X + 5, 87]
         ]);
-        if (!_asleep || _secondsAsleep) {
-            dc.drawText(COLUMN_X, TIME_Y, _secondsFont,
+        if (!_asleep) {
+            dc.drawText(COLUMN_X, TIME_Y - FONT_DY, _secondsFont,
                 System.getClockTime().sec.format("%02d"), LEFT);
         }
     }
@@ -418,7 +392,7 @@ class HikerSummitView extends WatchUi.WatchFace {
     // Body Battery under the seconds, in the same numerals. The figure tells them apart.
     private function drawBodyBattery(dc as Graphics.Dc) as Void {
         dc.setColor(WHITE, CLEAR);
-        dc.drawText(COLUMN_X, TIME_Y + 21, _secondsFont, _bodyBattery, LEFT);
+        dc.drawText(COLUMN_X, TIME_Y + 21 - FONT_DY, _secondsFont, _bodyBattery, LEFT);
         // At 100 there is no room for the figure, and no need: seconds stop at 59.
         if (_bodyBattery.length() < 3) {
             dc.fillCircle(ICON_X, TIME_Y + 24, 2);
@@ -431,7 +405,7 @@ class HikerSummitView extends WatchUi.WatchFace {
     private function drawDate(dc as Graphics.Dc) as Void {
         var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
         dc.setColor(WHITE, CLEAR);
-        dc.drawText(88, DATE_Y, _dateFont,
+        dc.drawText(88, DATE_Y - FONT_DY, _dateFont,
             now.day.format("%02d") + " " + _months[(now.month as Number) - 1], CENTER);
     }
 }

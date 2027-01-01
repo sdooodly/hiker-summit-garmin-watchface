@@ -87,6 +87,8 @@ echo KEY: ok >> "%LOG%"
 echo.
 echo === 5 of 5: Build and run
 if exist bin\HikerSummit.prg del bin\HikerSummit.prg
+rem Left over from an earlier version; the build fails if it is still here
+if exist source\HikerSummitDelegate.mc del source\HikerSummitDelegate.mc
 call "%SDK%\bin\monkeyc.bat" -f monkey.jungle -d instinct2x -o bin\HikerSummit.prg -y "%KEY%" -w > "%BUILDLOG%" 2>&1
 type "%BUILDLOG%"
 if exist bin\HikerSummit.prg goto built
